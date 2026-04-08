@@ -1,6 +1,8 @@
 import { Platform } from 'react-native'
 
-export const VAD_THRESHOLD_DB = Platform.OS === 'android' ? -100 : -20
+export const VAD_THRESHOLD_OFFSET_DB = Platform.OS === 'android' ? 15 : 10
+
+export const CALIBRATION_SAMPLES = 20
 
 export const SILENCE_TIMEOUT_MS = 1000
 

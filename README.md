@@ -1,50 +1,47 @@
-# Welcome to your Expo app 👋
+# Talking Task
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A Talking Tom-style React Native app. The character listens to your voice, records it, and plays it back with a chipmunk pitch shift — all hands-free, no buttons.
 
-## Get started
+## How it works
 
-1. Install dependencies
+1. App opens, character waits in idle state
+2. User starts speaking — recording begins automatically when ambient noise threshold is exceeded
+3. User stops speaking — after ~1 s of silence the recording is played back at a higher pitch
+4. Playback finishes — character returns to idle and waits again
 
-   ```bash
-   npm install
-   ```
+## Architecture decisions
 
-2. Start the app
+**FSM-driven state machine.** The app uses a strict 3-state finite state machine (`IDLE` → `LISTENING` → `TALKING` → `IDLE`) with guarded transitions and an exhaustive switch. This prevents invalid state combinations and makes the flow predictable.
 
-   ```bash
-   npx expo start
-   ```
+**Adaptive VAD (Voice Activity Detection).** Instead of a fixed dB threshold (which differs wildly between iOS and Android), the app calibrates against ambient noise for the first ~2 seconds, then sets the threshold dynamically as `ambient + offset`. This makes it reliable in both quiet rooms and noisy environments.
 
-In the output, you'll find options to open the app in a
+**Split audio hooks.** The audio engine is decomposed into `useRecorder`, `useVAD`, and `useChipmunkPlayer` — each with a single responsibility. `useAudioEngine` orchestrates them. This keeps each piece testable and under 60 lines.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+**expo-av for recording & playback.** Chosen because it provides metering data during recording (needed for VAD) and pitch-shifted playback via the `rate` parameter — all without native module ejection. No external servers or services are used.
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+**Rive for character animation.** The character's visual state is synced to the FSM via boolean inputs (`Hear`, `Talk`) on the Rive state machine, giving immediate visual feedback without manual animation code.
 
-## Get a fresh project
+**Permission gating.** Microphone permission is requested via the native system dialog on first launch. If denied, a minimal fallback screen offers a link to Settings.
 
-When you're ready, run:
+## Run locally
 
 ```bash
-npm run reset-project
+npm install
+npx expo run:ios      # iOS physical device
+npx expo run:android  # Android physical device
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+## Build APK
 
-## Learn more
+```bash
+cd android
+./gradlew assembleRelease
+# APK: android/app/build/outputs/apk/release/app-release.apk
+```
 
-To learn more about developing your project with Expo, look at the following resources:
+## Tech stack
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- **Expo SDK 54** + expo-router (file-based routing)
+- **expo-av** — recording with metering, pitch-shifted playback
+- **rive-react-native** — character animation
+- **React Native 0.81** — iOS & Android

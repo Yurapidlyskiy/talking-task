@@ -1,6 +1,7 @@
 import { useEffect, useCallback } from 'react'
 import type { RiveRef } from 'rive-react-native'
 import type { AppState } from './useAppStateMachine'
+import { log } from '../utils/logger'
 
 export const STATE_MACHINE_NAME = 'State Machine 1'
 
@@ -35,7 +36,7 @@ export function useRiveSync(
 
 	const onRiveStateChanged = useCallback(
 		(stateMachineName: string, stateName: string) => {
-			console.log(`[Rive] State changed: ${stateMachineName} → ${stateName}`)
+			log(`[Rive] State changed: ${stateMachineName} → ${stateName}`)
 		},
 		[],
 	)
